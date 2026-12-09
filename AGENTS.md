@@ -8,18 +8,33 @@ under `package/`. A package is a set of Handlebars templates, translations, and 
 
 ## If the user wants a new login page
 
-Copy the starter — do not hand-build a package, and do not copy `miraxr` or `workworlds` (both are
-years out of date and depend on a deprecated package scope).
+Use the create script on the `dev` branch. Do not hand-build a package, do not `cp -r` the starter,
+and do not copy an existing company's package.
 
 ```bash
-cp -r package/login-starter package/<company>
+git switch dev && git pull
+node scripts/create-login.mjs <company> --name "Company Name"
 cd package/<company>
-npm install
 npm run dev     # http://localhost:8080/en_us/login.html
 ```
 
-`package/login-starter/README.md` has the authoritative checklist. Work through it rather than
-guessing what needs changing.
+The script reads `package/login-starter` on `dev`, makes the branch `login/<company>` from
+`origin/uat`, and writes `package/<company>/` there with the names filled in. Claude Code has a
+skill for this: `.claude/skills/create-zerobias-login`.
+
+`package/<company>/README.md` (copied from the starter) has the authoritative checklist. Work through
+it rather than guessing what needs changing.
+
+## Branches
+
+- `dev` is the default branch. Only `dev` has `package/login-starter`, `scripts/create-login.mjs` and
+  `.claude/skills/`.
+- Customer packages are the only content that differs between `main`, `uat`, `qa` and `dev`. Every
+  other file is the same on all four.
+- **Never open a PR from a `dev`-based branch to `uat`, `qa` or `main`.** It carries the starter, the
+  script, the skill and `dev`'s copy of other packages into that branch, and the merge deploys them.
+- One login per PR. The PR check fails a PR to `uat`, `qa` or `main` that changes more than one
+  package folder.
 
 ## Hard requirements — the build fails without these
 
@@ -55,7 +70,8 @@ runs server-side in production.
 platform session context. That is expected, not a bug to fix. Layout, styling, and copy are what
 local development is for; the real flow is tested on a deployed environment.
 
-**Package folder names** become the deployed app name and must match `^[a-zA-Z0-9_-]+$`.
+**Package folder names** become the deployed app name and must match `^[a-zA-Z0-9_-]+$`. The package
+name must be `@zerobias-org/login-<folder>`.
 
 ## Template model
 
@@ -69,17 +85,36 @@ The SDK owns the page shell; the package fills it in.
 
 Build output goes to `dist/<locale>/`, one directory per translation file.
 
+## Checking a package
+
+```bash
+node .github/scripts/validate-logins.mjs package/<company>
+```
+
+The same check (`.github/workflows/validate.yml`) runs on every PR to `uat`, `qa` and `main`. It
+fails on a missing view or partial, a missing translation key, a missing `.npmrc`, a folder name and
+package name that disagree, a footer link to `yourcompany.com`, or a committed ZeroBias brand image.
+
 ## Deployment
 
-Branches map to environments: `uat` (test here first), `qa`, `main` (production). Merging a package
-change to a branch deploys it there.
+Branches map to environments: `uat` (test here first), `qa`, `main` (production), and `dev`. Merging
+a package change to a branch deploys it there.
 
-**The branches are independent — there is no automatic promotion.** The same branch must be PR'd to
-each one separately. Do not assume merging to `uat` will reach production.
+**The branches are independent — there is no automatic promotion.** The first PR goes from
+`login/<company>` to `uat`. A PR targets `dev` by default, so change the base branch. To promote,
+copy only the folder onto a branch from the next environment:
+
+```bash
+git switch -c login/<company>-qa origin/qa && git checkout login/<company> -- package/<company>
+git switch -c login/<company>-main origin/main && git checkout login/<company> -- package/<company>
+```
+
+Open one PR for each. Do not assume merging to `uat` will reach production.
 
 ## Do not touch
 
-- `package/login-starter` is the shared template. Copy it; don't edit it while customizing a
-  company's page.
+- `package/login-starter` is the shared template. The script copies it; don't edit it while
+  customizing a company's page.
 - Other companies' packages.
-- `.github/workflows/` — deploy plumbing wired to Vault, S3, and IAM roles.
+- `.github/workflows/dispatch.yml` and `deploy.yml` — deploy plumbing wired to Vault, S3, and IAM
+  roles.
