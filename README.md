@@ -18,7 +18,7 @@ node scripts/create-login.mjs yourcompany --name "Your Company"
 The script:
 
 1. Reads `package/login-starter`.
-2. Makes the branch `login/yourcompany` from `origin/uat`.
+2. Makes the branch `login/yourcompany` from `origin/uat` (`upstream/uat` in a fork).
 3. Writes `package/yourcompany/`, with the package name `@zerobias-org/login-yourcompany` and the company name in
    `src/assets/metadata.json` and the translations.
 4. Runs `npm install`.
@@ -27,6 +27,19 @@ Then work through the checklist in `package/yourcompany/README.md`. With Claude 
 skill runs the script and walks the checklist.
 
 An existing clone made before `dev` became the default branch: run `git remote set-head origin -a`.
+
+### Working from a fork
+
+A fork copies only `dev`, so it has no `uat`, `qa` or `main`. The script and the promotion commands need those
+branches. Add zerobias-org/login as the remote `upstream`:
+
+```bash
+git remote add upstream https://github.com/zerobias-org/login.git
+git fetch upstream
+```
+
+The script then makes the branch from `upstream/uat`. In the promotion commands, use `upstream/qa` and
+`upstream/main` in place of `origin/qa` and `origin/main`. Open each PR against the zerobias-org/login branch.
 
 ### Prerequisites
 

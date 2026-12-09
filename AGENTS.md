@@ -19,11 +19,24 @@ npm run dev     # http://localhost:8080/en_us/login.html
 ```
 
 The script reads `package/login-starter` on `dev`, makes the branch `login/<company>` from
-`origin/uat`, and writes `package/<company>/` there with the names filled in. Claude Code has a
-skill for this: `.claude/skills/create-zerobias-login`.
+`origin/uat` (`upstream/uat` in a fork), and writes `package/<company>/` there with the names
+filled in. Claude Code has a skill for this: `.claude/skills/create-zerobias-login`.
 
 `package/<company>/README.md` (copied from the starter) has the authoritative checklist. Work through
 it rather than guessing what needs changing.
+
+## Working from a fork
+
+A fork copies only `dev`. Before you run the script in a fork, add zerobias-org/login as `upstream`:
+
+```bash
+git remote add upstream https://github.com/zerobias-org/login.git
+git fetch upstream
+```
+
+The script uses `upstream` when that remote exists, else `origin`. Without `upstream`, a fork has no
+`uat` and the script stops with these commands. In a fork, the promotion commands use `upstream/qa`
+and `upstream/main`.
 
 ## Branches
 
