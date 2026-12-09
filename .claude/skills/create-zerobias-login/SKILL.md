@@ -6,8 +6,8 @@ description: Create a new custom login page in this repo from package/login-star
 # Create a ZeroBias custom login
 
 `scripts/create-login.mjs` copies `package/login-starter` to `package/<org>/` and fills in the names. The starter,
-the script and this skill are on the `dev` branch only. The script makes the branch `login/<org>` from `origin/uat`,
-so the pull request to `uat` changes only `package/<org>/`.
+the script and this skill are on the `dev` branch only. The script makes the branch `login/<org>` from `origin/uat`
+(`upstream/uat` in a fork), so the pull request to `uat` changes only `package/<org>/`.
 
 ## 1. Ask, don't guess
 
@@ -19,6 +19,19 @@ Ask the user for these, in one question, before you run anything:
 
 Say back the folder (`package/<org>/`), the package name (`@zerobias-org/login-<org>`) and the branch
 (`login/<org>`).
+
+## Working from a fork
+
+A fork copies only `dev`. Check the remotes with `git remote -v`. If `origin` is not zerobias-org/login and there is
+no `upstream`, add it before you run the script:
+
+```bash
+git remote add upstream https://github.com/zerobias-org/login.git
+git fetch upstream
+```
+
+The script uses `upstream` when that remote exists, else `origin`. In a fork, use `upstream/qa` and `upstream/main`
+in the promotion commands, and open each PR against the zerobias-org/login branch.
 
 ## 2. Run it
 

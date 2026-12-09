@@ -4,14 +4,18 @@
  *
  *   node scripts/create-login.mjs <org> [options]
  *
- * Run it on dev, where package/login-starter is. It reads the starter, makes the branch login/<org> from origin/uat,
+ * Run it on dev, where package/login-starter is. It reads the starter, makes the branch login/<org> from <remote>/uat,
  * and writes package/<org> on that branch. So the pull request to uat changes only package/<org>: no starter, no
  * script, no skill, no other package. In the copy it sets the package name to @zerobias-org/login-<org>, removes
  * "private": true, and sets org.name in src/assets/metadata.json and in every translation file. Then it runs
  * `npm install`, which needs ZB_TOKEN (a ZeroBias API key).
  *
+ * <remote> is `upstream` when the clone has that remote (a fork), else `origin`. A fork copies only dev, so a fork
+ * needs zerobias-org/login as `upstream`:
+ *   git remote add upstream https://github.com/zerobias-org/login.git && git fetch upstream
+ *
  * To promote the login, copy only its folder onto a branch from qa, then from main:
- *   git switch -c login/<org>-qa origin/qa && git checkout login/<org> -- package/<org>
+ *   git switch -c login/<org>-qa <remote>/qa && git checkout login/<org> -- package/<org>
  *
  *   --name "Acme Health"   the company name the page shows (default: <org>, title-cased)
  *   --no-branch            stay on the current branch and write package/<org> there
@@ -20,7 +24,7 @@
  *   --json                 print the result as JSON (for scripts and AI agents)
  *
  * <org> is the package folder and the deployed app name. It must match ^[a-zA-Z0-9_-]+$. The script fails when
- * package/<org> exists here or on a fetched main, qa, uat or dev branch.
+ * package/<org> exists here or on the remote's main, qa, uat or dev branch.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -70,11 +74,25 @@ function git(...args) {
   return execFileSync('git', ['-C', REPO, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
+/** The remote with the environment branches: `upstream` in a fork, else `origin`. */
+function envRemote() {
+  return git('remote').split('\n').includes('upstream') ? 'upstream' : 'origin';
+}
+
+function hasRef(ref) {
+  try {
+    git('rev-parse', '--verify', '--quiet', ref);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The env branch that already has package/<org>, if one does. */
-function onBranch(org) {
+function onBranch(remote, org) {
   for (const branch of BRANCHES) {
     try {
-      git('cat-file', '-e', `origin/${branch}:package/${org}/package.json`);
+      git('cat-file', '-e', `${remote}/${branch}:package/${org}/package.json`);
       return branch;
     } catch {
       /* not on that branch, or the branch is not fetched */
@@ -124,15 +142,23 @@ if (!displayName) fail('--name cannot be empty');
 const root = args.dest ? path.resolve(args.dest) : REPO;
 const makeBranch = args.branch && !args.dest;
 const branchName = `login/${org}`;
+const remote = args.dest ? 'origin' : envRemote();
 
 if (!args.dest) {
   try {
-    git('fetch', '--quiet', 'origin');
+    git('fetch', '--quiet', remote);
   } catch {
-    console.warn('create-login: warning: git fetch failed; the branch checks use what this clone already has');
+    console.warn(`create-login: warning: git fetch ${remote} failed; the branch checks use what this clone already has`);
   }
-  const found = onBranch(org);
-  if (found) fail(`package/${org} already exists on ${found}`);
+  if (makeBranch && !hasRef(`${remote}/${BASE}`)) {
+    fail(
+      `${remote}/${BASE} does not exist. A fork has only dev. Add zerobias-org/login as upstream, then run this again:\n` +
+        '  git remote add upstream https://github.com/zerobias-org/login.git\n' +
+        '  git fetch upstream',
+    );
+  }
+  const found = onBranch(remote, org);
+  if (found) fail(`package/${org} already exists on ${remote}/${found}`);
 }
 
 const starter = path.join(REPO, 'package', STARTER);
@@ -147,7 +173,7 @@ if (makeBranch) {
   } catch (error) {
     if (error?.status !== 1) throw error;
   }
-  git('switch', '--quiet', '--no-track', '-c', branchName, `origin/${BASE}`);
+  git('switch', '--quiet', '--no-track', '-c', branchName, `${remote}/${BASE}`);
 }
 
 const dest = path.join(root, 'package', org);
@@ -184,13 +210,14 @@ for (const file of fs.readdirSync(translationsDir).filter((f) => f.endsWith('.js
 
 const rel = path.relative(process.cwd(), dest) || '.';
 const log = args.json ? () => {} : (m) => console.log(m);
-log(`create-login: created ${rel} (${packageName}, "${displayName}")${makeBranch ? ` on branch ${branchName}, from origin/${BASE}` : ''}`);
+log(`create-login: created ${rel} (${packageName}, "${displayName}")${makeBranch ? ` on branch ${branchName}, from ${remote}/${BASE}` : ''}`);
 
 const warnings = [];
 let installed = false;
 if (args.install) {
   log('create-login: npm install...');
-  const r = spawnSync('npm', ['install'], { cwd: dest, stdio: args.json ? 'ignore' : 'inherit' });
+  // On Windows npm is npm.cmd, which only a shell finds.
+  const r = spawnSync('npm', ['install'], { cwd: dest, stdio: args.json ? 'ignore' : 'inherit', shell: process.platform === 'win32' });
   installed = r.status === 0;
   if (!installed) warnings.push('npm install failed: set ZB_TOKEN (a ZeroBias API key) and run it again in the package folder');
 }
@@ -207,6 +234,6 @@ Next:
   Work through the checklist in ${rel}/README.md.
   Check it: node .github/scripts/validate-logins.mjs package/${org}
   Open the PR to uat: a PR targets dev by default, so change the base branch to uat.
-  Then promote: git switch -c ${branchName}-qa origin/qa && git checkout ${branchName} -- package/${org}  (PR to qa)
-                git switch -c ${branchName}-main origin/main && git checkout ${branchName} -- package/${org}  (PR to main)
+  Then promote: git switch -c ${branchName}-qa ${remote}/qa && git checkout ${branchName} -- package/${org}  (PR to qa)
+                git switch -c ${branchName}-main ${remote}/main && git checkout ${branchName} -- package/${org}  (PR to main)
 `);
