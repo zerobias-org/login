@@ -1,0 +1,61 @@
+{
+  "org": {
+    "name": "AuditCrowd"
+  },
+  "err": {
+    "unknown": "We've encountered an error. Please try again or contact support at support@runningbulltech.com"
+  },
+  "footer": {
+    "privacy_policy": "Privacy Policy",
+    "privacy_policy_url": "https://auditcrowd.runningbulltech.com/frontend/privacy",
+    "terms_of_use": "Terms of Use",
+    "terms_of_use_url": "https://auditcrowd.runningbulltech.com/frontend/terms",
+    "help": "Help",
+    "help_url": "https://auditcrowd.runningbulltech.com/frontend",
+    "copyright": "Copyright &copy; 2026",
+    "company": "Running Bull",
+    "company_url": "https://auditcrowd.runningbulltech.com/frontend",
+    "powered_by_logo": "https://cdn.zerobias.com/static/images/zerobias/powered-by-zb.svg",
+    "powered_by_alt": "Powered by ZeroBias"
+  },
+  "login": {
+    "selectProvider": "Please select the Identity Provider for ",
+    "welcome_message": "Sign in to AuditCrowd",
+    "login_form": {
+      "email_label": "Email",
+      "email_placeholder": "you@company.com",
+      "next_btn": "Continue",
+      "back_btn": "Back",
+      "shared_session_login_label": "Sign in with Session Key",
+      "navigate_to_login_label": "Sign in with SSO",
+      "download_launcher_label": "Download the AuditCrowd Launcher"
+    }
+  },
+  "shared_session": {
+    "welcome_message": "Enter your AuditCrowd session key to continue",
+    "shared_session_form": {
+      "key_label": "Session Key",
+      "key_placeholder": "Enter session key",
+      "next_btn": "Continue",
+      "back_btn": "Back"
+    }
+  },
+  "access_denied": {
+    "subtitle": "Access Denied",
+    "content": "Unable to process your request. Please contact support at support@runningbulltech.com"
+  },
+  "request_access": {
+    "subtitle": "Account Not Found",
+    "content": "There is no AuditCrowd account for {{email}}. Want to audit with us? Request access to start your application.",
+    "primary_cta": "Request Access",
+    "secondary_cta": "Back"
+  },
+  "session_expired": {
+    "subtitle": "Session Expired",
+    "content": "Your session has expired. Please sign in again.",
+    "primary_cta": "Sign In"
+  },
+  "eula": {
+    "accept": "Accept & Continue"
+  }
+}

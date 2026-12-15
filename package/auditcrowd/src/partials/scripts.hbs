@@ -1,0 +1,16 @@
+{{!--
+  This partial is required by the SDK -- __scripts.hbs does {{> scripts}}, and Handlebars throws
+  if the partial is missing. It may be empty, but the file must exist.
+
+  After signing in, AuditCrowd's app on this host (/auditcrowd, from zerobias-org/app) opens,
+  unless the link that brought the person here already names where to go back to.
+--}}
+<script>
+(function() {
+  var params = new URLSearchParams(window.location.search);
+  if (!params.has('nextPath')) {
+    params.set('nextPath', '/auditcrowd');
+    window.history.replaceState({}, '', window.location.pathname + '?' + params.toString());
+  }
+})();
+</script>
