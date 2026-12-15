@@ -23,6 +23,9 @@
  *                  Default: https://api.uat.zerobias.com
  *   PORT - The port to run the local server on
  *          Default: 8080
+ *   APP_URL - AuditCrowd's app in development (zerobias-org/app, package/auditcrowd/auditcrowd);
+ *             /auditcrowd/* redirects there, as that host serves it when deployed
+ *             Default: http://localhost:3001
  */
 
 // Prevent accidental production usage
@@ -46,6 +49,7 @@ const app = express();
 // Configuration
 const PORT = process.env.PORT || 8080;
 const PROXY_TARGET = process.env.PROXY_TARGET || 'https://api.uat.zerobias.com';
+const APP_URL = (process.env.APP_URL || 'http://localhost:3001').replace(/\/+$/, '');
 
 console.log(`
 ╔════════════════════════════════════════════════════════════╗
@@ -106,6 +110,12 @@ app.use((req, res, next) => {
 
 // Serve static files from dist folder
 app.use(express.static(path.join(__dirname, 'dist')));
+
+// When deployed, /auditcrowd on this host is AuditCrowd's app. Its dev server has no /auditcrowd prefix.
+// Only the path and query are taken from the request, so this cannot redirect to another site.
+app.use('/auditcrowd', (req, res) => {
+  res.redirect(APP_URL + '/' + req.url.replace(/^\/+/, ''));
+});
 
 // Default route - serve en_us/login.html for root
 app.get('/', (req, res) => {
