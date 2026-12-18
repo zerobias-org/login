@@ -1,0 +1,37 @@
+name: Validate Login Packages
+
+# Checks the login packages a pull request changes before a merge deploys them.
+# The rules are in .github/scripts/validate-logins.mjs.
+on:
+  pull_request:
+    branches: [uat, qa, main]
+    paths:
+      - 'package/**'
+      - '.github/scripts/**'
+      - '.github/workflows/validate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Validate changed packages
+        if: github.event_name == 'pull_request'
+        run: node .github/scripts/validate-logins.mjs --changed "origin/${{ github.base_ref }}"
+
+      - name: Validate every package
+        if: github.event_name == 'workflow_dispatch'
+        run: node .github/scripts/validate-logins.mjs --all
